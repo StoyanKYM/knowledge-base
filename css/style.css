@@ -351,14 +351,14 @@ kbd {
 .hero-search-icon svg { width: 20px; height: 20px; }
 .hero-search-label { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero-search kbd { font-size: 12px; }
-.home-stats { display: flex; justify-content: center; gap: 28px; margin-top: 40px; font-size: 13.5px; color: var(--text-3); }
-.home-stats strong { color: var(--text); font-weight: 600; margin-right: 4px; }
 
 .section-title {
   font-size: 13px; font-weight: 600; color: var(--text-3);
   letter-spacing: .04em; text-transform: uppercase;
   margin: 72px 0 16px;
 }
+/* "Browse notes" sits a bit closer to the search bar */
+.hero + .section-title { margin-top: 64px; }
 .card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .card {
   position: relative;
@@ -653,7 +653,7 @@ kbd {
   .home { padding: 40px 16px 64px; }
   .hero-search { height: 50px; font-size: 15px; }
   .hero-search kbd { display: none; }
-  .section-title { margin-top: 48px; }
+  .section-title, .hero + .section-title { margin-top: 44px; }
   .card-grid { grid-template-columns: 1fr; gap: 10px; }
   .card { min-height: 0; flex-direction: row; align-items: flex-start; padding: 16px; }
   .card-foot { display: none; }

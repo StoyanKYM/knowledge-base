@@ -142,7 +142,6 @@ function renderHome() {
   const tree = state.index.tree;
   const cards = tree.flatMap((f) => (f.homeExpand ? f.children.filter((c) => c.type === "folder") : [f]));
   const recent = [...state.flat].sort((a, b) => (b.updated > a.updated ? 1 : -1)).slice(0, 5);
-  const total = state.flat.length;
 
   main.innerHTML = `
     <div class="home">
@@ -153,10 +152,6 @@ function renderHome() {
           <span class="hero-search-label">Search notes, topics, terms…</span>
           <kbd>${isMac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        <div class="home-stats">
-          <span><strong>${total}</strong>notes</span>
-          <span><strong>${tree.length}</strong>categories</span>
-        </div>
       </section>
 
       <h2 class="section-title">Browse notes</h2>
