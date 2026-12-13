@@ -94,7 +94,7 @@ updated: 2026-10-18
 - Езици и рамки: .NET, .NET Core, Java, PHP, Python, Node.js; **Windows и Linux**.
 - Видове: **Web Apps, API Apps, WebJobs, Mobile Apps**.
 - **App Service Plan (план за App Service)** — определя изчислителните ресурси и възможностите за изпълнение. Нива: **Free, Basic, Standard, Premium** (+ Isolated).
-- 🎯 **App Service Plan ≠ Support Plan:** App Service Plan определя ресурсите за хостинг; Support Plan определя как получавате техническа поддръжка (вижте [12.10](12-governance-monitoring.md)).
+- 🎯 **App Service Plan ≠ Support Plan:** App Service Plan определя ресурсите за хостинг; Support Plan определя как получавате техническа поддръжка (вижте [12.10](12-governance-monitoring.md#12.10)).
 
 ## ⚖️ Сравнение на опциите за хостинг
 

@@ -19,8 +19,15 @@ function save(key, value) {
 }
 
 // ---- Expanded folders in the sidebar ----
-const openSet = new Set(load("kb-open", []));
+const savedOpen = load("kb-open", null);
+const openSet = new Set(savedOpen || []);
 export const isOpen = (id) => openSet.has(id);
+// Opens these folders only if the visitor has never expanded/collapsed anything yet.
+export function seedOpen(ids) {
+  if (savedOpen !== null) return;
+  ids.forEach((id) => openSet.add(id));
+  save("kb-open", [...openSet]);
+}
 export function setOpen(id, open) {
   open ? openSet.add(id) : openSet.delete(id);
   save("kb-open", [...openSet]);

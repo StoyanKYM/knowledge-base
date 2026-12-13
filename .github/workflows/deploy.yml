@@ -30,11 +30,19 @@ jobs:
       - name: Build notes index
         run: python scripts/build_index.py
 
+      # Only the files the website needs go online — README, scripts/, .github/, .vscode/
+      # and the _index.md files (their data is already in index.json) stay in the repo only.
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp -r index.html css js assets content _site/
+          find _site/content -name "_index.md" -delete
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - id: deployment
         uses: actions/deploy-pages@v4

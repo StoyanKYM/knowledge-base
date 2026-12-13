@@ -26,7 +26,7 @@ updated: 2026-10-18
 ## 10.2 DNS и други услуги
 - **DNS – Domain Name System** — йерархична, разпределена система; преобразува **имена ↔ IP адреси** и намира услуги в мрежата (напр. email).
 - **WINS** — computer name → IP address.
-- **Proxy** — пази страница в cache за по-бързо зареждане следващия път (вижте [15.3](15-network-security.md)).
+- **Proxy** — пази страница в cache за по-бързо зареждане следващия път (вижте [15.3](15-network-security.md#15.3)).
 - **Routing Protocols** — събират информация и мапват най-добрия път: типове **Distance Vector**, **Link State**, **Hybrid**. **Loopback** — виртуален интерфейс на рутер за тестване и администриране.
 - **Packets:** **Packet Switching** (пакетите поемат различни пътища) vs **Circuit Switching** (обратното).
 

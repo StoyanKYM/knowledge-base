@@ -6,13 +6,14 @@
 //                               #/<note>      -> note page
 
 import { icon } from "./icons.js";
-import { renderMarkdown } from "./markdown.js";
+import { renderMarkdown, slugify, sectionNumber, headingAnchor } from "./markdown.js";
 import { initSearch, openSearch, closeSearch } from "./search.js";
 import * as store from "./store.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const main = $("#main");
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -24,6 +25,9 @@ const state = {
 };
 const mdCache = new Map();
 let tocObserver = null;
+let currentPath = null;
+let openDrawer = () => {};
+let closeDrawer = () => {}; // path of the view on screen, so in-page #anchor links only scroll
 
 /* ------------------------------------------------------------------ data */
 
@@ -126,9 +130,10 @@ function folderCard(folder) {
 
 /* ---------------------------------------------------------------- views */
 
+// Home and docs pages share the same layout (sidebar on the left); "layout-home" only tweaks the home view.
 function setLayout(kind) {
   document.body.classList.toggle("layout-home", kind === "home");
-  document.body.classList.toggle("layout-docs", kind === "docs");
+  document.body.classList.toggle("layout-docs", kind === "docs" || kind === "home");
 }
 
 function renderHome() {
@@ -142,12 +147,12 @@ function renderHome() {
   main.innerHTML = `
     <div class="home">
       <section class="hero">
-        <h1>Everything I've learned,<br><span class="muted">in one place.</span></h1>
-        <p>A personal archive of study notes from the IT courses and certifications I've taken over the years.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#/${tree[0]?.id ?? ""}">Browse notes ${icon("arrowRight")}</a>
-          <button class="btn btn-ghost" data-open-search>${icon("search")} Search notes</button>
-        </div>
+        <h1>Search everything IT <span class="muted">(Certifications / Linux / Networking / more…)</span></h1>
+        <button class="hero-search" data-open-search aria-label="Search notes">
+          <span class="hero-search-icon">${icon("search")}</span>
+          <span class="hero-search-label">Search notes, topics, terms…</span>
+          <kbd>${isMac ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
         <div class="home-stats">
           <span><strong>${total}</strong>notes</span>
           <span><strong>${tree.length}</strong>categories</span>
@@ -211,7 +216,7 @@ function renderFolder(folder) {
     </div>`;
 }
 
-async function renderNote(note, isPage = false) {
+async function renderNote(note, isPage = false, anchor = "") {
   setLayout("docs");
   document.title = `${note.title} · Knowledge Base`;
 
@@ -251,26 +256,55 @@ async function renderNote(note, isPage = false) {
     const md = await fetchNote(note.id);
     if (!prose.isConnected) return; // user navigated away meanwhile
     const baseDir = "content/" + note.id.split("/").slice(0, -1).map((s) => s + "/").join("");
-    prose.replaceChildren(renderMarkdown(md, baseDir));
-    buildToc(prose);
+    prose.replaceChildren(renderMarkdown(md, baseDir, note.id));
+    buildToc(prose, note.id);
+    if (anchor) scrollToAnchor(anchor);
   } catch {
     prose.innerHTML = `<p>Could not load this note.</p>`;
   }
 }
 
-function buildToc(prose) {
+// Finds the heading an #anchor points to. Accepted forms (see README):
+//   #12.7                      section number at the start of the heading
+//   #h-127-технологии-...       the heading id
+//   #127--технологии-...        GitHub-style slug of the heading text
+// The same rules are used by the link checker in scripts/build_index.py.
+function findHeading(anchor, root = document) {
+  const heads = $$(".prose h2, .prose h3, .prose h4", root);
+  const a = anchor.trim();
+  const norm = (s) => slugify(s).replace(/-+/g, "-").replace(/^-|-$/g, "");
+  const num = sectionNumber(a);
+  if (num && num === a.replace(/\.$/, "")) {
+    const h = heads.find((h) => sectionNumber(h.textContent) === num);
+    if (h) return h;
+  }
+  return heads.find((h) => h.id === a) || heads.find((h) => norm(h.textContent) === norm(a)) || null;
+}
+
+function scrollToAnchor(anchor) {
+  const h = findHeading(anchor);
+  if (!h) return;
+  h.scrollIntoView({ block: "start" });
+  h.classList.remove("flash");
+  void h.offsetWidth; // restart the highlight animation
+  h.classList.add("flash");
+}
+
+function buildToc(prose, noteId) {
   const toc = $("#toc");
   const heads = $$("h2, h3", prose);
   tocObserver?.disconnect();
   if (heads.length < 2) return;
   toc.innerHTML = `<div class="toc-title">On this page</div>` +
-    heads.map((h) => `<a href="#" data-target="${h.id}" class="lvl-${h.tagName[1]}">${esc(h.textContent)}</a>`).join("");
+    heads.map((h) => `<a href="#/${esc(noteId)}#${esc(headingAnchor(h))}" data-target="${h.id}" class="lvl-${h.tagName[1]}">${esc(h.textContent)}</a>`).join("");
 
   toc.addEventListener("click", (e) => {
     const a = e.target.closest("a[data-target]");
-    if (!a) return;
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; // Ctrl+click = open in a new tab
     e.preventDefault();
     document.getElementById(a.dataset.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Put the section in the address bar, so the link can be copied and shared.
+    history.replaceState(null, "", a.getAttribute("href"));
   });
 
   // Highlight the section currently in view
@@ -297,12 +331,38 @@ function renderNotFound() {
 
 /* -------------------------------------------------------------- sidebar */
 
+function setFolderOpen(li, open) {
+  li.classList.toggle("open", open);
+  li.querySelector(":scope > .tree-row").setAttribute("aria-expanded", String(open));
+  store.setOpen(li.dataset.id, open);
+}
+
+// Keyboard in the sidebar tree: ↑ ↓ move, → opens a folder (or goes into it), ← closes it (or goes to the parent).
+function treeKeys(e) {
+  const row = e.target.closest(".tree-row");
+  if (!row || !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  e.preventDefault();
+  const li = row.parentElement;
+  const isFolder = li.classList.contains("tree-folder");
+  const rows = $$("#tree .tree-row").filter((r) => r.offsetParent !== null); // visible rows only
+  const i = rows.indexOf(row);
+  if (e.key === "ArrowDown") rows[i + 1]?.focus();
+  else if (e.key === "ArrowUp") rows[i - 1]?.focus();
+  else if (e.key === "ArrowRight" && isFolder) {
+    if (!li.classList.contains("open")) setFolderOpen(li, true);
+    else li.querySelector(":scope > ul .tree-row")?.focus();
+  } else if (e.key === "ArrowLeft") {
+    if (isFolder && li.classList.contains("open")) setFolderOpen(li, false);
+    else li.parentElement.closest(".tree-folder")?.querySelector(":scope > .tree-row")?.focus();
+  }
+}
+
 function renderTree() {
   const build = (nodes) => `<ul>${nodes.map((n) => {
     if (n.type === "folder") {
       return `
         <li class="tree-folder${store.isOpen(n.id) ? " open" : ""}" data-id="${esc(n.id)}">
-          <a class="tree-row" href="#/${n.id}">
+          <a class="tree-row" href="#/${n.id}" aria-expanded="${store.isOpen(n.id)}">
             <span class="chev" data-toggle>${icon("chevron")}</span>
             <span class="label">${esc(displayName(n))}</span>
           </a>
@@ -328,10 +388,7 @@ function updateNavState(id) {
     const self = state.nodes.get(id);
     for (const a of [...ancestors(id), ...(self?.type === "folder" ? [self] : [])]) {
       const li = $(`#tree li[data-id="${CSS.escape(a.id)}"]`);
-      if (li && !li.classList.contains("open")) {
-        li.classList.add("open");
-        store.setOpen(a.id, true);
-      }
+      if (li && !li.classList.contains("open")) setFolderOpen(li, true);
     }
     const row = $(`#tree li[data-id="${CSS.escape(id)}"] > .tree-row`);
     if (row) {
@@ -347,20 +404,32 @@ function updateNavState(id) {
 
 /* --------------------------------------------------------------- router */
 
+// URL format:  #/<note id>             -> the note
+//              #/<note id>#<section>   -> the note, scrolled to that section
 function route() {
   closeSearch();
-  document.body.classList.remove("drawer-open");
-  const path = decodeURIComponent(location.hash.replace(/^#\/?/, "")).replace(/\/+$/, "");
+  closeDrawer();
+  const raw = location.hash.replace(/^#\/?/, "");
+  const cut = raw.indexOf("#");
+  const path = decodeURIComponent(cut === -1 ? raw : raw.slice(0, cut)).replace(/\/+$/, "");
+  const anchor = cut === -1 ? "" : decodeURIComponent(raw.slice(cut + 1));
+
+  // Same note already on screen: only jump to the section.
+  if (path && path === currentPath && $("#prose")) {
+    anchor ? scrollToAnchor(anchor) : window.scrollTo(0, 0);
+    return;
+  }
+  currentPath = path;
   tocObserver?.disconnect();
   window.scrollTo(0, 0);
 
   if (!path) renderHome();
-  else if (state.index.pages[path]) renderNote(state.index.pages[path], true);
+  else if (state.index.pages[path]) renderNote(state.index.pages[path], true, anchor);
   else {
     const node = state.nodes.get(path);
     if (!node) renderNotFound();
     else if (node.type === "folder") renderFolder(node);
-    else renderNote(node);
+    else renderNote(node, false, anchor);
   }
   updateNavState(path);
   main.focus({ preventScroll: true });
@@ -377,7 +446,6 @@ function initChrome() {
   $("#drawer-close").innerHTML = icon("x");
   $(".search-mobile").innerHTML = icon("search");
   $(".github-link").innerHTML = icon("github");
-  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   $$(".kbd-hint").forEach((el) => (el.textContent = isMac ? "⌘K" : "Ctrl K"));
   $("#year").textContent = new Date().getFullYear();
 
@@ -394,26 +462,45 @@ function initChrome() {
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme);
   paintTheme();
 
-  // Mobile drawer
-  $("#menu-btn").addEventListener("click", () => document.body.classList.add("drawer-open"));
-  $("#drawer-close").addEventListener("click", () => document.body.classList.remove("drawer-open"));
-  $("#scrim").addEventListener("click", () => document.body.classList.remove("drawer-open"));
+  // Mobile drawer. While it's closed it is off-screen, so it's made "inert"
+  // (Tab and screen readers skip it). Focus moves into it when it opens and back when it closes.
+  const sidebar = $("#sidebar");
+  const mobile = matchMedia("(max-width: 1023px)");
+  const syncInert = () => (sidebar.inert = mobile.matches && !document.body.classList.contains("drawer-open"));
+  openDrawer = () => {
+    document.body.classList.add("drawer-open");
+    syncInert();
+    $("#drawer-close").focus();
+  };
+  closeDrawer = () => {
+    if (!document.body.classList.contains("drawer-open")) return;
+    const hadFocus = sidebar.contains(document.activeElement);
+    document.body.classList.remove("drawer-open");
+    syncInert();
+    if (hadFocus) $("#menu-btn").focus({ preventScroll: true });
+  };
+  mobile.addEventListener("change", syncInert);
+  syncInert();
+  $("#menu-btn").addEventListener("click", openDrawer);
+  $("#drawer-close").addEventListener("click", closeDrawer);
+  $("#scrim").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      document.body.classList.remove("drawer-open");
+      closeDrawer();
       $("#lightbox").hidden = true;
     }
   });
 
-  // Tree: chevron toggles a folder without navigating
+  // Tree: chevron toggles a folder without navigating; arrow keys work too
   $("#tree").addEventListener("click", (e) => {
     const toggle = e.target.closest("[data-toggle]");
     if (!toggle) return;
     e.preventDefault();
     e.stopPropagation();
     const li = toggle.closest(".tree-folder");
-    store.setOpen(li.dataset.id, li.classList.toggle("open"));
+    setFolderOpen(li, !li.classList.contains("open"));
   });
+  $("#tree").addEventListener("keydown", treeKeys);
 
   // Buttons rendered inside views
   main.addEventListener("click", (e) => {
@@ -444,11 +531,13 @@ async function init() {
   } catch (err) {
     setLayout("home");
     main.innerHTML = err.message === "marked"
-      ? `<div class="empty"><h1>Couldn't load the Markdown renderer</h1><p>Check your internet connection and reload.</p></div>`
+      ? `<div class="empty"><h1>Couldn't load the Markdown renderer</h1><p>The file <code>js/vendor/marked.min.js</code> is missing or failed to load. Reload the page.</p></div>`
       : `<div class="empty"><h1>Notes index not found</h1><p>Run <code>python scripts/serve.py</code> for local preview, or <code>python scripts/build_index.py</code> to generate it.</p></div>`;
     return;
   }
   indexTree(state.index.tree);
+  // First visit: show every category expanded, so the whole knowledge base is visible in the sidebar.
+  store.seedOpen(state.index.tree.map((f) => f.id));
   renderTree();
   $("#sidebar-count").textContent = `${state.flat.length} notes`;
   window.addEventListener("hashchange", route);

@@ -6,9 +6,8 @@
   <title>Knowledge Base</title>
   <meta name="description" content="A personal archive of study notes from IT courses and certifications.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Fonts and the Markdown library are served from this site (no Google Fonts / CDN) -->
+  <link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script>
     // Apply the saved theme before first paint to avoid a flash.
@@ -17,7 +16,7 @@
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" defer></script>
+  <script src="js/vendor/marked.min.js" defer></script>
   <script src="js/app.js" type="module"></script>
 </head>
 <body>
@@ -78,15 +77,16 @@
     <div class="search-panel" role="dialog" aria-modal="true" aria-label="Search notes">
       <div class="search-input-row">
         <span class="search-icon"></span>
-        <input id="search-input" type="search" placeholder="Search notes, topics, terms..." autocomplete="off" spellcheck="false">
+        <input id="search-input" type="search" placeholder="Search notes, topics, terms..." autocomplete="off" spellcheck="false"
+               role="combobox" aria-label="Search notes" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false">
         <kbd>Esc</kbd>
       </div>
-      <ul class="search-results" id="search-results"></ul>
+      <ul class="search-results" id="search-results" role="listbox" aria-label="Search results"></ul>
       <div class="search-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>Enter</kbd> open</span></div>
     </div>
   </div>
 
   <!-- Image lightbox -->
-  <div class="lightbox" id="lightbox" hidden><img alt=""></div>
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="Image preview (click or Esc to close)"><img alt=""></div>
 </body>
 </html>

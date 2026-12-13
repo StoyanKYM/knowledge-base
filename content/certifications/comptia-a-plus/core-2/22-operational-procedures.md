@@ -55,5 +55,5 @@ updated: 2026-10-18
 - **Network Topology Diagrams** — картата на мрежата.
 - **SOP – Standard Operating Procedure** — инструкции стъпка по стъпка за повтарящи се задачи (чеклисти). 🎯 Инсталиране на **вътрешен (custom)** софтуер → **SOP** от KB.
 - **Incident Reports** — **Root Cause Analysis (анализ на първопричината)**.
-- **AUP** — вижте [27.3](27-privacy-licensing-policies.md).
+- **AUP** — вижте [27.3](27-privacy-licensing-policies.md#27.3).
 

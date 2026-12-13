@@ -23,7 +23,7 @@ updated: 2026-10-18
 - **Azure Portal (портал)** — уеб графичен интерфейс.
 - **Azure Cloud Shell** — браузърна обвивка с Azure CLI и PowerShell.
 - **Azure CLI** и **Azure PowerShell** — команден ред и скриптове.
-- **Azure Arc** — разширява управлението на Azure към хибридни и мулти-облачни среди (вижте [1.3](01-cloud-concepts.md)).
+- **Azure Arc** — разширява управлението на Azure към хибридни и мулти-облачни среди (вижте [1.3](01-cloud-concepts.md#1.3)).
 
 ## 12.4 💡 Azure Advisor (съветник)
 - Персонализирани препоръки в 5 категории: **Cost (разходи), Security (сигурност), Reliability (надеждност), Performance (производителност), Operational Excellence (оперативно съвършенство)**.
